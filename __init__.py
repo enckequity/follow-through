@@ -139,6 +139,19 @@ def _route(request: dict) -> Optional[str]:
     return TOOL if TOOL in names else (BRIDGE if BRIDGE in names else None)
 
 
+# Scheduled and background runs: the engine limits the tool to interactive sessions and refuses the call there.
+NO_NUDGE_PLATFORMS = ("cron", "kanban", "subagent", "curator", "webhook")
+
+
+def _session_platform() -> str:
+    try:
+        from gateway.session_context import get_session_env
+        value = get_session_env("HERMES_SESSION_PLATFORM", "")
+    except Exception:
+        value = os.environ.get("HERMES_SESSION_PLATFORM", "")
+    return str(value or "").strip().lower()
+
+
 def check(request: dict, response: Any) -> Optional[str]:
     """The promise sentence when this final response must not end the turn, else None."""
     if os.environ.get("FOLLOW_THROUGH_OFF") == "1" or not isinstance(request, dict):
@@ -149,6 +162,8 @@ def check(request: dict, response: Any) -> Optional[str]:
     message = getattr(choices[0], "message", None)
     if message is None or getattr(message, "tool_calls", None):
         return None  # the agent is still acting
+    if _session_platform() in NO_NUDGE_PLATFORMS:
+        return None  # a nudge there is refused by the engine and only wastes a turn
     if not _route(request) or _nudges_this_turn(request.get("messages")) >= _max_nudges():
         return None
     content = getattr(message, "content", None)

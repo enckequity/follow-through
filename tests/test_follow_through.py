@@ -257,3 +257,13 @@ def test_third_person_description_is_not_a_promise():
         assert ft.promise_sentence(text) is None, text
     for text in ("Will keep digging and report back.", "I'll keep digging into the logs."):
         assert ft.promise_sentence(text), text
+
+
+def test_no_nudge_in_cron_or_board_worker(monkeypatch):
+    text = "I've started the deep dive and will send you the full report once it's done."
+    for platform in ("cron", "kanban", "subagent", "curator", "webhook"):
+        monkeypatch.setenv("HERMES_SESSION_PLATFORM", platform)
+        r = run(text)
+        assert r.choices[0].message.tool_calls is None and r.choices[0].finish_reason == "stop", platform
+    monkeypatch.setenv("HERMES_SESSION_PLATFORM", "relay")
+    assert run(text).choices[0].message.tool_calls
