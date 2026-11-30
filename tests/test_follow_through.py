@@ -8,6 +8,14 @@ spec = importlib.util.spec_from_file_location("follow_through_plugin", os.path.j
 ft = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ft)
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _interactive_platform(monkeypatch):
+    monkeypatch.delenv("HERMES_SESSION_PLATFORM", raising=False)
+
+
 TOOLS = [{"type": "function", "function": {"name": "follow_through"}}]
 
 
